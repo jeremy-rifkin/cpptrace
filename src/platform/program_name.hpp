@@ -68,6 +68,7 @@ CPPTRACE_END_NAMESPACE
 
 #elif IS_LINUX || IS_CYGWIN
 
+#include <cstdio>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -84,7 +85,17 @@ namespace detail {
         if(!did_init) {
             did_init = true;
             char buffer[CPPTRACE_PATH_MAX + 1];
+            #if defined(__QNX__)
+            // QNX has no /proc/self/exe symlink, /proc/self/exefile contains the path as plain text
+            FILE* file = std::fopen("/proc/self/exefile", "r");
+            if(file == nullptr) {
+                return nullptr;
+            }
+            const ssize_t size = static_cast<ssize_t>(std::fread(buffer, 1, CPPTRACE_PATH_MAX, file));
+            std::fclose(file);
+            #else
             const ssize_t size = readlink("/proc/self/exe", buffer, CPPTRACE_PATH_MAX);
+            #endif
             if(size == -1) {
                 return nullptr;
             }

@@ -26,6 +26,10 @@
  #else
   #include <fstream>
   #include <ios>
+  #if defined(__QNX__)
+   #include <cstdlib>
+   #include <string>
+  #endif
  #endif
 #endif
 
@@ -278,6 +282,39 @@ namespace detail {
         }
     };
 
+    #if defined(__QNX__)
+    // QNX has no /proc/self/maps, instead /proc/self/pmap is a CSV file with a header line:
+    //   vaddr,size,flags,prot,maxprot,...
+    // where prot is a bitmask of 1 = read, 2 = write, 4 = exec
+    // returns nullopt on eof
+    optional<address_range> read_map_entry(std::ifstream& stream) {
+        std::string line;
+        if(!std::getline(stream, line)) {
+            return nullopt;
+        }
+        uintptr_t fields[4];
+        const char* cursor = line.c_str();
+        for(auto& field : fields) {
+            char* end = nullptr;
+            field = static_cast<uintptr_t>(std::strtoull(cursor, &end, 16));
+            if(end == cursor) {
+                throw internal_error("Failure reading /proc/self/pmap");
+            }
+            cursor = *end == ',' ? end + 1 : end;
+        }
+        int perms = 0;
+        if(fields[3] & 1) {
+            perms |= PROT_READ;
+        }
+        if(fields[3] & 2) {
+            perms |= PROT_WRITE;
+        }
+        if(fields[3] & 4) {
+            perms |= PROT_EXEC;
+        }
+        return address_range{fields[0], fields[0] + fields[1], perms};
+    }
+    #else
     // returns nullopt on eof
     optional<address_range> read_map_entry(std::ifstream& stream) {
         uintptr_t start;
@@ -310,11 +347,18 @@ namespace detail {
         stream.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         return address_range{start, stop, perms};
     }
+    #endif
 
     // returns a vector or nullopt if a tear is detected
     optional<std::vector<address_range>> try_load_mapped_region_info() {
+        #if defined(__QNX__)
+        std::ifstream stream("/proc/self/pmap");
+        std::string header;
+        std::getline(stream, header);
+        #else
         std::ifstream stream("/proc/self/maps");
         stream>>std::hex;
+        #endif
         std::vector<address_range> ranges;
         while(auto entry = read_map_entry(stream)) {
             const auto& range = entry.unwrap();

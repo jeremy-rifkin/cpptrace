@@ -17,7 +17,11 @@
 #include <type_traits>
 #include <unordered_map>
 
-#include <elf.h>
+#if defined(__QNX__)
+ #include <sys/elf.h>
+#else
+ #include <elf.h>
+#endif
 
 CPPTRACE_BEGIN_NAMESPACE
 namespace detail {
