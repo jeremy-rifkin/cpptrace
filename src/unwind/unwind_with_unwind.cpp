@@ -1,5 +1,10 @@
 #ifdef CPPTRACE_UNWIND_WITH_UNWIND
 
+#if defined(__QNX__) && !defined(_GNU_SOURCE)
+ // QNX's <unwind.h> only declares _Unwind_Backtrace when _GNU_SOURCE is defined
+ #define _GNU_SOURCE
+#endif
+
 #include "unwind/unwind.hpp"
 #include "utils/common.hpp"
 #include "utils/error.hpp"

@@ -12,7 +12,7 @@
 #elif defined(__CYGWIN__)
  #undef IS_CYGWIN
  #define IS_CYGWIN 1
-#elif defined(__linux) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#elif defined(__linux) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__QNX__)
  #undef IS_LINUX
  #define IS_LINUX 1
 #elif defined(__APPLE__)

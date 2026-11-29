@@ -1584,6 +1584,7 @@ follows:
 | Platform | Unwinding                                               | Symbols            | Demangling           |
 | -------- | ------------------------------------------------------- | ------------------ | -------------------- |
 | Linux    | `_Unwind`                                               | libdwarf           | cxxabi.h             |
+| QNX      | `_Unwind`                                               | libdwarf           | cxxabi.h             |
 | MacOS    | `_Unwind` for gcc, execinfo.h for clang and apple clang | libdwarf           | cxxabi.h             |
 | Windows  | `StackWalk64`                                           | dbghelp            | No demangling needed |
 | MinGW    | `StackWalk64`                                           | libdwarf + dbghelp | cxxabi.h             |
