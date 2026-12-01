@@ -27,8 +27,15 @@
 
 CPPTRACE_BEGIN_NAMESPACE
 namespace detail {
-    thread_local lazy_trace_holder current_exception_trace;
-    thread_local lazy_trace_holder saved_rethrow_trace;
+    lazy_trace_holder& current_exception_trace() {
+        static thread_local lazy_trace_holder trace;
+        return trace;
+    }
+
+    lazy_trace_holder& saved_rethrow_trace() {
+        static thread_local lazy_trace_holder trace;
+        return trace;
+    }
 
     bool& get_rethrow_switch() {
         static thread_local bool rethrow_switch = false;
@@ -37,10 +44,10 @@ namespace detail {
 
     void save_current_trace(raw_trace trace) {
         if(get_rethrow_switch()) {
-            saved_rethrow_trace = lazy_trace_holder(std::move(trace));
+            saved_rethrow_trace() = lazy_trace_holder(std::move(trace));
         } else {
-            current_exception_trace = lazy_trace_holder(std::move(trace));
-            saved_rethrow_trace = lazy_trace_holder();
+            current_exception_trace() = lazy_trace_holder(std::move(trace));
+            saved_rethrow_trace() = lazy_trace_holder();
         }
     }
 
@@ -417,26 +424,26 @@ CPPTRACE_BEGIN_NAMESPACE
     }
 
     const raw_trace& raw_trace_from_current_exception() {
-        return detail::current_exception_trace.get_raw_trace();
+        return detail::current_exception_trace().get_raw_trace();
     }
 
     const stacktrace& from_current_exception() {
-        return detail::current_exception_trace.get_resolved_trace();
+        return detail::current_exception_trace().get_resolved_trace();
     }
 
     const raw_trace& raw_trace_from_current_exception_rethrow() {
-        return detail::saved_rethrow_trace.get_raw_trace();
+        return detail::saved_rethrow_trace().get_raw_trace();
     }
 
     const stacktrace& from_current_exception_rethrow() {
-        return detail::saved_rethrow_trace.get_resolved_trace();
+        return detail::saved_rethrow_trace().get_resolved_trace();
     }
 
     bool current_exception_was_rethrown() {
-        if(detail::saved_rethrow_trace.is_resolved()) {
-            return !detail::saved_rethrow_trace.get_resolved_trace().empty();
+        if(detail::saved_rethrow_trace().is_resolved()) {
+            return !detail::saved_rethrow_trace().get_resolved_trace().empty();
         } else {
-            return !detail::saved_rethrow_trace.get_raw_trace().empty();
+            return !detail::saved_rethrow_trace().get_raw_trace().empty();
         }
     }
 
@@ -452,7 +459,7 @@ CPPTRACE_BEGIN_NAMESPACE
     }
 
     void clear_current_exception_traces() {
-        detail::current_exception_trace = detail::lazy_trace_holder{raw_trace{}};
-        detail::saved_rethrow_trace = detail::lazy_trace_holder{raw_trace{}};
+        detail::current_exception_trace() = detail::lazy_trace_holder{raw_trace{}};
+        detail::saved_rethrow_trace() = detail::lazy_trace_holder{raw_trace{}};
     }
 CPPTRACE_END_NAMESPACE
