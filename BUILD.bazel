@@ -7,7 +7,8 @@ cc_library(
     local_defines = [
         "CPPTRACE_GET_SYMBOLS_WITH_LIBDWARF",
         "CPPTRACE_DEMANGLE_WITH_CXXABI",
-        "CPPTRACE_UNWIND_WITH_LIBUNWIND"
+        "CPPTRACE_UNWIND_WITH_LIBUNWIND",
+        "UNW_LOCAL_ONLY"
     ],
     hdrs = glob([
         "include/cpptrace/*.hpp",
